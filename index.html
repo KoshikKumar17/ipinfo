@@ -1,22 +1,483 @@
-<!--- (c) Koshik Kumar --->
+<!--- (c) Koshik Kumar - https://github.com/KoshikKumar17 --->
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta http-equiv="X-UA-Compatible" content="ie=edge">
-    <title>IP Info</title>
-    <!-- Tailwind CSS CDN -->
-    <script src="https://cdn.tailwindcss.com"></script>
-</head>
-<body class="bg-gray-100 flex items-center justify-center min-h-screen">
-    <div class="bg-white shadow-md rounded p-8 max-w-md mx-auto">
-        <h1 class="text-2xl font-bold mb-4 text-center">Your IP Information</h1>
-        <div id="ip-details" class="text-lg text-gray-700">
-            <p>Loading your IP information...</p>
-        </div>
-    </div>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#F3EEFB">
+<title>IP Details</title>
+<meta name="description" content="Whereabouts shows your public IP address with location, network, time zone, weather and device details.">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23C9B8FF'/%3E%3Cstop offset='1' stop-color='%239FD3FF'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='18' fill='url(%23g)'/%3E%3Cellipse cx='32' cy='50' rx='15' ry='4.5' fill='none' stroke='%23fff' stroke-width='2.5' opacity='.75'/%3E%3Cpath d='M32 13c-7.2 0-13 5.5-13 12.4C19 34.600 32 51 32 51s13-16.400 13-25.600C45 18.500 39.200 13 32 13z' fill='%23fff'/%3E%3Ccircle cx='32' cy='25.500' r='5' fill='%237C6BE0'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&family=JetBrains+Mono:wght@700&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#2A2540;--muted:#6B6585;--glass:rgba(255,255,255,.55);--edge:rgba(255,255,255,.75);--line:rgba(42,37,64,.12)}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;min-height:100vh;display:flex;flex-direction:column;color:var(--ink);background:#F3EEFB;font:400 17px/1.55 "Bricolage Grotesque",system-ui,sans-serif}
+button{font:inherit}
+:focus-visible{outline:3px solid #6C5CE7;outline-offset:3px}
 
-    <script src="script.js"></script>
+/* soft drifting colour */
+.bg{position:fixed;inset:0;z-index:-1;overflow:hidden;background:linear-gradient(160deg,#F7F0FB,#EAF3FB)}
+.bg i{position:absolute;width:75vmax;height:75vmax;border-radius:50%}
+.bg i:nth-child(1){background:radial-gradient(circle,#FFD3C2 0,rgba(255,211,194,0) 64%);left:-25vmax;top:-30vmax;animation:a 28s ease-in-out infinite alternate}
+.bg i:nth-child(2){background:radial-gradient(circle,#D5C8FF 0,rgba(213,200,255,0) 64%);right:-30vmax;top:-10vmax;animation:b 34s ease-in-out infinite alternate}
+.bg i:nth-child(3){background:radial-gradient(circle,#BFEBDD 0,rgba(191,235,221,0) 64%);left:-20vmax;bottom:-35vmax;animation:c 31s ease-in-out infinite alternate}
+.bg i:nth-child(4){background:radial-gradient(circle,#BFDDFF 0,rgba(191,221,255,0) 64%);right:-25vmax;bottom:-30vmax;animation:d 37s ease-in-out infinite alternate}
+.bg i:nth-child(5){background:radial-gradient(circle,#FFCFE3 0,rgba(255,207,227,0) 64%);left:20vw;top:25vh;width:50vmax;height:50vmax;animation:e 40s ease-in-out infinite alternate}
+@keyframes a{to{transform:translate(45vw,30vh) scale(1.2)}}
+@keyframes b{to{transform:translate(-40vw,40vh) scale(.9)}}
+@keyframes c{to{transform:translate(50vw,-30vh) scale(1.15)}}
+@keyframes d{to{transform:translate(-45vw,-35vh) scale(1.25)}}
+@keyframes e{to{transform:translate(25vw,-20vh) scale(1.3)}}
+
+main{flex:1;width:100%;max-width:960px;margin:0 auto;padding:clamp(24px,6vh,64px) 20px 28px;animation:rise .8s ease-out both}
+@keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+
+.brand{display:flex;align-items:center;justify-content:center;gap:12px;margin:0 0 clamp(22px,5vh,44px)}
+.brand svg{width:44px;height:44px;flex:none;filter:drop-shadow(0 8px 14px rgba(110,90,200,.28))}
+.brand span{font-size:24px;font-weight:800;letter-spacing:-.025em}
+
+.hero{text-align:center;padding:10px 0 30px}
+.ip{margin:0;font:700 clamp(28px,9vw,68px)/1.1 "JetBrains Mono",monospace;letter-spacing:-.04em;word-break:break-all}
+.ip.wait{font-family:"Bricolage Grotesque",system-ui,sans-serif;font-weight:600;letter-spacing:-.02em;color:var(--muted);animation:pulse 1.6s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.45}}
+.place{margin:14px 0 0;font-size:clamp(19px,4vw,26px);font-weight:600}
+.clock{margin:4px 0 0;color:var(--muted)}
+.fail{margin:16px auto 0;max-width:46ch}
+.btn{margin-top:12px;border:0;border-radius:999px;padding:10px 22px;background:var(--ink);color:#fff;font-weight:600;cursor:pointer}
+.btn:hover{background:#463F66}
+
+.sheet{columns:2 290px;column-gap:44px;padding:26px 28px 8px;background:var(--glass);border:1px solid var(--edge);border-radius:28px;-webkit-backdrop-filter:blur(18px) saturate(1.2);backdrop-filter:blur(18px) saturate(1.2);box-shadow:0 20px 60px -30px rgba(80,60,140,.35)}
+section{break-inside:avoid;margin:0 0 24px}
+h2{margin:0 0 6px;font-size:20px;font-weight:800;letter-spacing:-.01em}
+dl{margin:0}
+.row{display:grid;grid-template-columns:42% 1fr;gap:12px;padding:9px 0;border-top:1px solid var(--line)}
+dt{color:var(--muted)}
+dd{margin:0;font-weight:600;overflow-wrap:anywhere}
+
+footer{max-width:960px;width:100%;margin:0 auto;padding:12px 20px 30px;text-align:center;color:var(--muted);font-size:14.5px}
+footer p{margin:0 auto;max-width:62ch}
+
+@media(prefers-reduced-motion:reduce){.bg i,main,.ip.wait{animation:none}}
+</style>
+</head>
+<body>
+<div class="bg" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+
+<main>
+  <div class="brand">
+    <svg viewBox="0 0 64 64" aria-hidden="true">
+      <defs>
+        <linearGradient id="bg1" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stop-color="#C9B8FF"/>
+          <stop offset="1" stop-color="#9FD3FF"/>
+        </linearGradient>
+      </defs>
+      <rect width="64" height="64" rx="18" fill="url(#bg1)"/>
+      <ellipse cx="32" cy="50" rx="15" ry="4.5" fill="none" stroke="#fff" stroke-width="2.5" opacity=".75"/>
+      <path d="M32 13c-7.2 0-13 5.5-13 12.4C19 34.6 32 51 32 51s13-16.4 13-25.6C45 18.5 39.2 13 32 13z" fill="#fff"/>
+      <circle cx="32" cy="25.5" r="5" fill="#7C6BE0"/>
+    </svg>
+    <span>IP Details</span>
+  </div>
+
+  <header class="hero" aria-live="polite">
+    <h1 class="ip wait" id="ip">Finding your IP...</h1>
+    <p class="place" id="place"></p>
+    <p class="clock" id="clock" hidden><span id="clockTime"></span> local time</p>
+    <div class="fail" id="fail" hidden>
+      <p id="failMsg"></p>
+      <button class="btn" id="retry" type="button">Try again</button>
+    </div>
+  </header>
+  <div class="sheet" id="sheet"></div>
+</main>
+
+<footer>
+  <p>Locations are approximate and usually point to your internet provider, not your door. Your IP is looked up from your browser. This page doesn't store anything.</p>
+  <p></p><br/>
+  <b>Made with ❤️ by <a href="https://koshik.pages.dev" style="color:magenta;">Koshik</a></b>
+  <p></p><br/>
+  <span id="lastMod"></span>
+</footer>
+
+<script>
+(function () {
+  "use strict";
+
+  var $ = function (id) { return document.getElementById(id); };
+  var clockTz = null;
+  var runId = 0;
+  var noop = function () {};
+
+  /* ---------- small helpers ---------- */
+
+  function el(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text !== undefined && text !== null) e.textContent = text;
+    return e;
+  }
+
+  function flag(cc) {
+    if (!cc || cc.length !== 2) return null;
+    try {
+      return String.fromCodePoint.apply(null, cc.toUpperCase().split("").map(function (c) { return 127397 + c.charCodeAt(0); }));
+    } catch (e) { return null; }
+  }
+
+  function fetchJSON(url) {
+    var ctl = new AbortController();
+    var timer = setTimeout(function () { ctl.abort(); }, 6000);
+    return fetch(url, { signal: ctl.signal, headers: { accept: "application/json" } })
+      .then(function (r) {
+        if (!r.ok) throw new Error("HTTP " + r.status);
+        return r.json();
+      })
+      .finally(function () { clearTimeout(timer); });
+  }
+
+  function formatTime(tz) {
+    try {
+      return new Intl.DateTimeFormat("en-GB", { timeZone: tz, dateStyle: "medium", timeStyle: "medium" }).format(new Date());
+    } catch (e) { return null; }
+  }
+
+  function utcOffset(tz, fallback) {
+    try {
+      var parts = new Intl.DateTimeFormat("en", { timeZone: tz, timeZoneName: "longOffset" }).formatToParts(new Date());
+      for (var i = 0; i < parts.length; i++) {
+        if (parts[i].type === "timeZoneName") {
+          return parts[i].value === "GMT" ? "UTC+00:00" : parts[i].value.replace("GMT", "UTC");
+        }
+      }
+    } catch (e) { /* use fallback */ }
+    return fallback ? "UTC" + fallback : null;
+  }
+
+  function round1(n) { return Math.round(n * 10) / 10; }
+  function isNum(n) { return typeof n === "number" && isFinite(n); }
+
+  function placeOf(d) {
+    var seen = [];
+    return [d.city, d.region, d.country].filter(function (x) {
+      if (!x || seen.indexOf(x) > -1) return false;
+      seen.push(x); return true;
+    }).join(", ");
+  }
+
+   /* ---------- IP lookups ---------- */
+
+  function fromIpwho(d) {
+    if (!d || d.success === false) throw new Error((d && d.message) || "ipwho.is failed");
+    var c = d.connection || {}, tz = d.timezone || {}, cu = d.currency || {};
+    return {
+      ip: d.ip,
+      flag: (d.flag && d.flag.emoji) || flag(d.country_code),
+      country: d.country, country_code: d.country_code,
+      continent: d.continent, continent_code: d.continent_code,
+      region: d.region, region_code: d.region_code, city: d.city, postal: d.postal,
+      lat: d.latitude, lon: d.longitude, capital: d.capital, is_eu: d.is_eu,
+      calling_code: d.calling_code ? "+" + d.calling_code : null,
+      asn: c.asn ? "AS" + c.asn : null, org: c.org, isp: c.isp, domain: c.domain,
+      tz: tz.id, tz_abbr: tz.abbr, dst: tz.is_dst, utc: tz.utc,
+      currency: cu.code ? cu.code + (cu.name ? " - " + cu.name : "") + (cu.symbol ? " (" + cu.symbol + ")" : "") : null,
+      currency_code: cu.code, rate: cu.exchange_rate
+    };
+  }
+
+  function fromIpapi(d) {
+    if (!d || d.error) throw new Error("ipapi.co failed");
+    return {
+      ip: d.ip,
+      flag: flag(d.country_code),
+      country: d.country_name, country_code: d.country_code, continent_code: d.continent_code,
+      region: d.region, region_code: d.region_code, city: d.city, postal: d.postal,
+      lat: d.latitude, lon: d.longitude, capital: d.country_capital, is_eu: d.in_eu,
+      calling_code: d.country_calling_code,
+      asn: d.asn, org: d.org, isp: null, domain: null,
+      tz: d.timezone, tz_abbr: null, dst: null,
+      currency: d.currency ? d.currency + (d.currency_name ? " - " + d.currency_name : "") : null,
+      currency_code: d.currency,
+      range: d.network
+    };
+  }
+
+  function detailProviders(ip) {
+    return [
+      ["https://ipwho.is/" + (ip || ""), fromIpwho],
+      ["https://ipapi.co/" + (ip ? ip + "/" : "") + "json/", fromIpapi]
+    ];
+  }
+
+  function lookup(ip, i) {
+    var list = detailProviders(ip);
+    i = i || 0;
+    if (i >= list.length) return Promise.reject(new Error("All lookups failed"));
+    return fetchJSON(list[i][0]).then(list[i][1]).catch(function () { return lookup(ip, i + 1); });
+  }
+
+  // Main lookup: whichever address the browser connects with, then a bare-IP fallback
+  function lookupMain() {
+    return lookup("").catch(function () {
+      return fetchJSON("https://api64.ipify.org?format=json").then(function (d) {
+        if (!d || !d.ip) throw new Error("ipify failed");
+        return { ip: d.ip };
+      });
+    });
+  }
+
+  var V4 = /^(25[0-5]|2[0-4]\d|1?\d?\d)(\.(25[0-5]|2[0-4]\d|1?\d?\d)){3}$/;
+
+  // These hosts only answer over IPv4 / IPv6, so each reveals that specific address
+  function findIPv4() {
+    return fetchJSON("https://api.ipify.org?format=json")
+      .then(function (d) { return d.ip; })
+      .catch(function () {
+        return fetch("https://ipv4.icanhazip.com").then(function (r) { return r.text(); }).then(function (t) { return t.trim(); });
+      })
+      .then(function (ip) {
+        if (!V4.test(ip)) throw new Error("No IPv4");
+        return ip;
+      });
+  }
+  function findIPv6() {
+    return fetchJSON("https://api6.ipify.org?format=json")
+      .then(function (d) { return d.ip && d.ip.indexOf(":") > -1 ? d.ip : null; })
+      .catch(function () { return null; });
+  }
+
+  /* ---------- extra details, filled in after the main result ---------- */
+
+  function addAddresses(d, v4p, v6p) {
+    var tasks = [];
+    tasks.push(v6p.then(function (a) { d.ip6 = d.ip.indexOf(":") > -1 ? d.ip : a; }));
+    tasks.push(v4p.then(function (a) {
+      if (d.ip.indexOf(".") > -1) { d.ip4 = d.ip; return null; }
+      d.ip4 = a;
+      if (!a) return null;
+      // Location for the IPv4 address itself, which can differ from its IPv6 twin
+      return lookup(a).then(function (x) { d.ip4_place = placeOf(x); }).catch(noop);
+    }).catch(noop));
+    return Promise.all(tasks);
+  }
+
+  function addNetworkRange(d) {
+    if (d.range) return Promise.resolve();
+    return fetchJSON("https://ipapi.co/" + d.ip + "/json/").then(function (x) {
+      if (!x || x.error) return;
+      d.range = x.network;
+      if (!d.region_code) d.region_code = x.region_code;
+      if (!d.continent_code) d.continent_code = x.continent_code;
+    }).catch(noop);
+  }
+
+  // Fills in the currency when the IP services did not return one
+  function addCurrency(d) {
+    if (d.currency || !d.country_code) return Promise.resolve();
+    return fetchJSON("https://restcountries.com/v3.1/alpha/" + d.country_code + "?fields=currencies").then(function (x) {
+      var o = Array.isArray(x) ? x[0] : x;
+      var cur = o && o.currencies;
+      var code = cur && Object.keys(cur)[0];
+      if (!code) return;
+      var c = cur[code] || {};
+      d.currency_code = code;
+      d.currency = code + (c.name ? " - " + c.name : "") + (c.symbol ? " (" + c.symbol + ")" : "");
+    }).catch(noop);
+  }
+
+  /* ---------- device details (from the browser) ---------- */
+
+  function deviceRows() {
+    var ua = navigator.userAgent || "", b = "Unknown", os = "Unknown", m;
+    if ((m = ua.match(/Edg\/(\d+)/))) b = "Edge " + m[1];
+    else if ((m = ua.match(/OPR\/(\d+)/))) b = "Opera " + m[1];
+    else if ((m = ua.match(/SamsungBrowser\/(\d+)/))) b = "Samsung Internet " + m[1];
+    else if ((m = ua.match(/Firefox\/(\d+)|FxiOS\/(\d+)/))) b = "Firefox " + (m[1] || m[2]);
+    else if ((m = ua.match(/(?:Chrome|CriOS)\/(\d+)/))) b = "Chrome " + m[1];
+    else if ((m = ua.match(/Version\/(\d+).*Safari/))) b = "Safari " + m[1];
+
+    if (/Windows/.test(ua)) os = "Windows";
+    else if (/Android/.test(ua)) os = "Android";
+    else if (/iPhone|iPad|iPod/.test(ua)) os = "iOS";
+    else if (/Mac OS X|Macintosh/.test(ua)) os = "macOS";
+    else if (/CrOS/.test(ua)) os = "ChromeOS";
+    else if (/Linux/.test(ua)) os = "Linux";
+
+    var mobile = /Mobi|Android|iPhone|iPad/.test(ua);
+    var conn = navigator.connection || {};
+    var devTz = null;
+    try { devTz = Intl.DateTimeFormat().resolvedOptions().timeZone; } catch (e) {}
+
+    return [
+      ["Browser", b], ["System", os], ["Device", mobile ? "Mobile" : "Desktop"],
+      ["Language", navigator.language],
+      ["Screen", screen.width + " x " + screen.height],
+      ["Device time zone", devTz],
+      ["Connection", conn.effectiveType ? String(conn.effectiveType).toUpperCase() : null]
+    ];
+  }
+
+  /* ---------- rendering ---------- */
+
+  function groups(d) {
+    var g = [];
+    if (d) {
+      var rate = isNum(d.rate) && d.currency_code && d.currency_code !== "USD" ? "1 USD = " + round1(d.rate * 100) / 100 + " " + d.currency_code : null;
+
+      g.push(["Location", [
+        ["Country", [d.flag, d.country].filter(Boolean).join(" ")],
+        ["Region", d.region ? d.region + (d.region_code ? " (" + d.region_code + ")" : "") : null],
+        ["City", d.city], ["Postal code", d.postal],
+        ["Coordinates", isNum(d.lat) && isNum(d.lon) ? d.lat.toFixed(4) + ", " + d.lon.toFixed(4) : null],
+        ["Continent", d.continent ? d.continent + (d.continent_code ? " (" + d.continent_code + ")" : "") : null],
+        ["Capital", d.capital]
+      ]]);
+      g.push(["Network", [
+        ["IPv4 address", d.ip4],
+        ["IPv4 location", d.ip4_place && d.ip4 !== d.ip ? d.ip4_place : null],
+        ["IPv6 address", d.ip6],
+        ["Network range", d.range],
+        ["Organisation", d.org], ["ISP", d.isp], ["ASN", d.asn], ["Domain", d.domain]
+      ]]);
+      g.push(["Time and currency", [
+        ["Time zone", d.tz ? d.tz + (d.tz_abbr ? " (" + d.tz_abbr + ")" : "") : null],
+        ["Local time", d.tz ? { live: d.tz } : null],
+        ["UTC offset", d.tz ? utcOffset(d.tz, d.utc) : null],
+        ["Currency", d.currency], ["Exchange rate", rate], ["Calling code", d.calling_code]
+      ]]);
+    }
+    g.push(["Your device", deviceRows()]);
+    return g;
+  }
+  function drawSheet(d) {
+    var sheet = $("sheet");
+    sheet.textContent = "";
+    groups(d).forEach(function (g) {
+      var rows = g[1].filter(function (r) { return r[1] !== null && r[1] !== undefined && r[1] !== ""; });
+      if (!rows.length) return;
+      var sec = el("section");
+      sec.appendChild(el("h2", null, g[0]));
+      var dl = el("dl");
+      rows.forEach(function (r) {
+        var row = el("div", "row");
+        row.appendChild(el("dt", null, r[0]));
+        var dd = el("dd");
+        if (typeof r[1] === "object") {
+          dd.setAttribute("data-tz", r[1].live);
+          dd.textContent = formatTime(r[1].live) || "";
+        } else {
+          dd.textContent = r[1];
+        }
+        row.appendChild(dd);
+        dl.appendChild(row);
+      });
+      sec.appendChild(dl);
+      sheet.appendChild(sec);
+    });
+  }
+
+  function tick() {
+    var live = document.querySelectorAll("[data-tz]");
+    for (var i = 0; i < live.length; i++) {
+      var t = formatTime(live[i].getAttribute("data-tz"));
+      if (t) live[i].textContent = t;
+    }
+    if (clockTz) {
+      var h = formatTime(clockTz);
+      if (h) $("clockTime").textContent = h;
+    }
+  }
+
+  function showResult(d) {
+    var ipEl = $("ip");
+    ipEl.className = "ip";
+    ipEl.style.animation = "";
+    ipEl.textContent = d.ip;
+    document.title = d.ip + " - Whereabouts";
+
+    var place = placeOf(d);
+    var pl = $("place");
+    pl.textContent = "";
+    if (place) {
+      if (d.flag) { pl.appendChild(document.createTextNode(d.flag + " ")); }
+      pl.appendChild(document.createTextNode(place));
+    }
+
+    clockTz = d.tz || null;
+    $("clock").hidden = !clockTz;
+    $("fail").hidden = true;
+    drawSheet(d);
+    tick();
+  }
+
+  function showFailure() {
+    var ipEl = $("ip");
+    ipEl.className = "ip wait";
+    ipEl.style.animation = "none";
+    ipEl.textContent = "Couldn't find your IP";
+    $("place").textContent = "";
+    $("clock").hidden = true;
+    clockTz = null;
+    $("failMsg").textContent = "The lookup services didn't respond. Check your connection, turn off any ad blocker for this page, then try again.";
+    $("fail").hidden = false;
+    drawSheet(null);
+  }
+  function load() {
+    var me = ++runId;
+    var ipEl = $("ip");
+    ipEl.className = "ip wait";
+    ipEl.style.animation = "";
+    ipEl.textContent = "Finding your IP...";
+    $("place").textContent = "";
+    $("clock").hidden = true;
+    $("fail").hidden = true;
+    drawSheet(null);
+
+    var v4p = findIPv4().catch(function () { return null; });
+    var v6p = findIPv6();
+
+    lookupMain().then(function (d) {
+      if (me !== runId) return;
+      showResult(d);
+      // Show the main result straight away, then fill in the extras as they arrive
+      Promise.all([addAddresses(d, v4p, v6p), addNetworkRange(d), addCurrency(d)]).then(function () {
+        if (me !== runId) return;
+        drawSheet(d);
+        tick();
+      });
+    }, function () {
+      if (me !== runId) return;
+      return v6p.then(function (a) {
+        if (me !== runId) return;
+        if (!a) return showFailure();
+        var d = { ip: a };
+        showResult(d);
+        addAddresses(d, v4p, v6p).then(function () { if (me === runId) drawSheet(d); });
+      });
+    });
+  }
+
+  $("retry").addEventListener("click", load);
+  setInterval(tick, 1000);
+  load();
+})();
+</script>
+<script>
+/* --- Last Modified ----*/
+const lm = new Date(document.lastModified);
+if (!isNaN(lm)) {
+  document.querySelector('#lastMod').textContent =
+    'Last modified: ' +
+    lm.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' }) +
+    ' at ' +
+    lm.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' }) +
+    ' ';
+  }
+</script>
 </body>
 </html>
